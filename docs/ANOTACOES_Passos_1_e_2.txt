@@ -1,0 +1,129 @@
+
+FLUXOGRAMA DOS MODULOS:
+
+
+
+[ Cliente liga ]
+         │
+         ▼
+┌─────────────────────────────┐
+│ MÓDULO 1: Instalações       │◄── Busca rápida pela UC (milhões de cadastros)
+│ (Status: Com/Sem energia)   │
+└──────────────┬──────────────┘
+               │ (valida UC e muda status para "Sem energia")
+               ▼
+┌─────────────────────────────┐
+│ MÓDULO 2: Central Chamados  │◄── Organiza por urgência (1 > 2 > 3) + ordem de chegada
+│ (Status: Aberto)            │    Bloqueia chamados duplicados
+└──────┬───────────────┬──────┘
+       │ (despacha)    │ (se cancelado)
+       ▼               └───────────────────────────────┐
+┌─────────────────────────────┐                        │
+│ MÓDULO 3: Equipes/Despacho  │◄── Equipe disponível   │
+│ (Status: Em atendimento)    │    há mais tempo +     │
+└──────────────┬──────────────┘    tipo compatível     │
+               │ (encerra atendimento:                 │
+               │  equipe volta a ficar disponível,     │
+               │  instalação volta a ter energia)      │
+               ▼                                       ▼
+┌─────────────────────────────────────────────────────────────┐
+│ MÓDULO 4: Histórico                                         │
+│ (Status: Concluído ou Cancelado)                            │
+│ Navegação em páginas de 5 em 5 (avançar e voltar)           │
+└─────────────────────────────────────────────────────────────┘
+
+
+
+
+
+ESTRUTURAS APLICADAS EM CADA MODULO
+
+
+Módulo 1(Instalações) -> Árvore AVL: a AVL e a escolha perfeita para esse modulo pois o cenariuo de milhões de UCs cadastradas recebendo ligações (muita busca e pouca escrita)
+
+
+ (vamos aplicar: guardar a altura em cada nó, como citado nos slides, para calcular o fator de balanceamento em $O(1)$ em vez de recalcular a altura recursivamente e travar com milhões de nós.)  
+
+
+Módulo 2(Central De Chamados) -> Fila De Prioridade  implementado sobre um vetor dinâmico de ponteiros que dobra de capacidade (4 → 8 → 16 → ...), garantindo consulta ao mais urgente em $O(1)$ e inserção/remoção em O(log n). Como a urgência 1 (Risco à vida) é mais urgente que 2 e 3, o Min-Heap deixa naturalmente o menor número no topo (índice 0). (Bônus para sua apresentação: você pode citar que os slides também mostram "Múltiplas Filas" para prioridades fixas, mas que o Min-Heap garante uma estrutura distinta das filas do Módulo 3 e escala para qualquer número de prioridades.) 
+
+
+Módulo 3 (Equipes e Despacho) -> Fila com Lista Encadeada + Lista Simplesmente Encadeada: duas Filas (com inicio, fim e quantidade) para equipes disponíveis — uma para Linha viva e outra para Rede — garantindo que quem está disponível há mais tempo saia primeiro em O(1), e uma Lista Simplesmente Encadeada (com pFirst) para equipes em atendimento, já que qualquer equipe pode encerrar o serviço fora de ordem. 
+
+
+Módulo 4 (Histórico) -> Lista Duplamente Encadeada:  com ponteiros ant e prox, permitindo inserir encerrados/cancelados em O(1) e navegar nas páginas de 5 em 5 avançando e voltando sem percorrer a lista do começo. 
+
+
+
+
+================================================================
+ANOTACOES - PASSO 1: ARQUIVO modelo.h
+Trabalho Final de AED I - Operacao Temporal (Central de Despacho)
+================================================================
+
+1. PARA QUE SERVE O modelo.h
+----------------------------
+E a base do projeto inteiro. Ele define as 3 entidades (fichas
+de dados) e as 2 caixas (nos reutilizaveis) que todos os outros
+arquivos do programa vao usar.
+
+2. VISAO GERAL DAS 4 ESTRUTURAS DO PROJETO
+------------------------------------------
+- Modulo 1 (Instalacoes): Arvore AVL (busca rapida por UC em O(log n))
+- Modulo 2 (Chamados): Min-Heap (mais urgente no topo + ordem de chegada)
+- Modulo 3 (Equipes): Filas FIFO (disponiveis) + Lista Simples (em atendimento)
+- Modulo 4 (Historico): Lista Duplamente Encadeada (paginas de 5 em 5, ida e volta)
+
+3. AS 3 ENTIDADES (FICHAS DE DADOS)
+-----------------------------------
+[Instalacao] - Representa uma casa, comercio, industria ou servico essencial.
+  - uc (int): numero unico que identifica a instalacao.
+  - titular (char[100]): nome da pessoa ou organizacao.
+  - tipo (int): Residencial (0), Comercial (1), Industrial (2), Servico essencial (3).
+  - status (int): Com energia (0) ou Sem energia (1).
+
+[Chamado] - Representa o pedido de socorro aberto por um cliente.
+  - uc_instalacao (int): guarda apenas o numero da UC (os dados ficam na AVL).
+  - tipo (int): Fio caido (0), Poste danificado (1), Transformador (2), Falta de energia (3).
+  - urgencia (int): 1 = Risco a vida (fio caido), 2 = Servico essencial, 3 = Demais casos.
+  - ordem_chegada (int): senha sequencial (1, 2, 3...) para desempatar mesma urgencia.
+  - nome_equipe (char[50]): nome da equipe que atendeu (nasce vazio "" ate o despacho).
+  - status (int): Aberto (0), Em atendimento (1), Concluido (2), Cancelado (3).
+
+[Equipe] - Representa uma equipe de campo da distribuidora.
+  - nome (char[50]): nome unico (ex: "Equipe 07").
+  - tipo (int): Linha viva (0 - risco/rede energizada) ou Rede (1 - reparos comuns).
+  - status (int): Disponivel (0) ou Em atendimento (1).
+  - chamado_atual (NoChamado *): aponta para o chamado atual (NULL se disponivel).
+
+4. AS 2 CAIXAS (NOS REUTILIZAVEIS) E A REGRA DE MEMORIA
+-------------------------------------------------------
+Regra do trabalho: cada entidade sofre malloc UMA UNICA VEZ, e as
+estruturas guardam apenas ponteiros para elas. Quando uma equipe ou
+chamado muda de estrutura, o mesmo no e reaproveitado (so mudam os
+ponteiros, sem copiar dados e sem dar free/malloc de novo).
+
+- NoChamado: guarda (Chamado *dado) + ponteiros (ant, prox).
+  Nasce no Min-Heap -> vai para a Equipe -> termina na Lista Dupla do Historico.
+
+- NoEquipe: guarda (Equipe *dado) + ponteiro (prox).
+  Circula entre a Fila de Disponiveis e a Lista Em Atendimento sem nunca ser recriado.
+
+5. POR QUE CADA DECISAO FOI TOMADA
+----------------------------------
+- #ifndef MODELO_H / #define MODELO_H / #endif:
+  Impede o compilador de ler o modelo.h duas vezes quando varios arquivos o incluirem.
+
+- Uso de #define para tipos e status:
+  Evita guardar strings repetidas e evita usar strcmp toda hora.
+
+- Urgencia de 1 a 3:
+  Segue a tabela do enunciado e encaixa direto no Min-Heap (menor numero = mais urgente).
+
+- NoChamado tem ant e prox; NoEquipe so tem prox:
+  O Historico (Lista Dupla) precisa ir e voltar de 5 em 5. Fila e Lista Simples so vao para frente.
+
+- Repetir o nome em "typedef struct NoChamado { ... } NoChamado;":
+  Em C, o apelido do typedef so existe depois do "}". Sem o nome na abertura, o ponteiro
+  "struct NoChamado *prox" dentro da propria struct gera erro no gcc -Wall -Wextra.
+

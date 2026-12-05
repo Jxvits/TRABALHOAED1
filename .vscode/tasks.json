@@ -1,0 +1,10 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "make (compilar tudo)", "type": "shell", "command": "make",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": ["$gcc"] },
+    { "label": "make clean", "type": "shell", "command": "make clean", "problemMatcher": [] },
+    { "label": "make valgrind", "type": "shell", "command": "make valgrind", "problemMatcher": [] }
+  ]
+}

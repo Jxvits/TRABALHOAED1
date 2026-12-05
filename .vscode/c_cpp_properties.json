@@ -1,0 +1,11 @@
+{
+  "configurations": [
+    {
+      "name": "Linux",
+      "includePath": ["${workspaceFolder}/src"],
+      "compilerPath": "/usr/bin/gcc",
+      "cStandard": "c11"
+    }
+  ],
+  "version": 4
+}

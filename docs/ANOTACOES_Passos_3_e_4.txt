@@ -1,0 +1,74 @@
+================================================================
+NUMERACAO (roteiro das 8 etapas)
+================================================================
+Passo 1 - Arquitetura e Estruturas ........ feito (ANOTACOES_Passos_1_e_2.txt)
+Passo 2 - Modelagem de Dados e Nos ........ feito (src/modelo.h)
+Passo 3 - Esqueleto do Projeto ............ feito (esta pasta + Makefile)
+Passo 4 - Modulo 1 (AVL de Instalacoes) ... EM ANDAMENTO
+    4.1 No, altura e fator de balanceamento ... feito
+    4.2 Rotacoes e balancear() ................ feito
+    4.3 Inserir (sem UC duplicada), buscar, atualizar ... PROXIMO
+    4.4 Remover, consultas, liberar memoria, testar
+Passo 5 - Modulo 2 (Central de Chamados / Min-Heap)
+Passo 6 - Modulo 3 (Equipes e Despacho)
+Passo 7 - Modulo 4 (Historico)
+Passo 8 - Integracao, testes, gerador, valgrind, README
+
+(Obs: na outra conversa o Gemini chamava a AVL de "Passo 2".
+ Aqui usamos a numeracao do roteiro: AVL = Passo 4.)
+
+================================================================
+ANOTACOES - PASSO 3: ESQUELETO
+================================================================
+- Um .h e um .c por modulo. O .h e o contrato (o que o modulo oferece).
+- NoAVL fica no avl_instalacoes.h (so existe na AVL).
+  NoChamado e NoEquipe ficam no modelo.h (circulam entre estruturas).
+- Heap = struct com NoChamado **v, tam, cap (vetor que dobra: 4->8->16).
+- Equipes = duas filas (linha_viva, rede) + pFirst da lista em atendimento.
+- Historico tem pagina_atual para avancar/voltar de 5 em 5.
+- Makefile: recipes precisam de TAB (nao espacos) -> erro "missing separator".
+  Regra %.o recompila se .c ou algum .h mudar.
+  make valgrind roda a checagem de vazamento; make clean limpa tudo.
+- -g nas flags: o valgrind mostra a linha exata do vazamento.
+
+================================================================
+ANOTACOES - PASSO 4.1: NO DA AVL
+================================================================
+- NoAVL: dado (ponteiro p/ Instalacao), altura, sae, sad.
+- altura de folha = 1; altura de NULL = 0.
+- static antes de funcao: privada ao .c (encapsulamento).
+- strncpy + titular[99] = '\0': copia segura, nao estoura o vetor de 100.
+- FB = altura(sae) - altura(sad). Entre -1 e +1: balanceada.
+  +2 pesou p/ esquerda; -2 pesou p/ direita.
+
+================================================================
+ANOTACOES - PASSO 4.2: ROTACOES
+================================================================
+Casos (FB do no / FB do filho):
+  +2 / >= 0 : esquerda-esquerda  -> rotacao a direita
+  +2 / <  0 : esquerda-direita   -> rot. esquerda no filho, depois direita no no
+  -2 / <= 0 : direita-direita    -> rotacao a esquerda
+  -2 / >  0 : direita-esquerda   -> rot. direita no filho, depois esquerda no no
+- Rotacao so troca ponteiros e recalcula 2 alturas: O(1). Nenhum no recriado.
+- atualizar_altura: primeiro o no que ficou EMBAIXO, depois o que subiu.
+- Toda funcao devolve a nova raiz da subarvore: no = rotacao_direita(no).
+- balancear() e usada tanto na insercao quanto na remocao.
+- Altura da AVL ~ 1,44 * log2(n) -> busca rapida com milhoes de UCs.
+
+NOTA: enquanto 4.3 nao for escrito, o gcc avisa "defined but not used"
+para criar_no_avl e balancear (as rotacoes ja sao usadas por balancear).
+Os avisos somem quando avl_inserir passar a usar essas duas funcoes.
+
+================================================================
+DECISOES / DUVIDAS PARA O README (e para o professor)
+================================================================
+1. Duplicata: usar status == SEM_ENERGIA da instalacao para bloquear
+   segundo chamado (O(1) apos buscar na AVL).
+2. Remover instalacao com chamado aberto/em atendimento: permitir ou bloquear?
+3. Sem equipe adequada para o chamado do topo: ele espera, ou passa-se
+   para o proximo da fila? (Passo 6)
+4. Tipo de equipe por tipo de chamado: sugestao fio caido -> Linha viva;
+   demais -> Rede. O enunciado nao define.
+5. Cancelar chamado que ja esta EM ATENDIMENTO: permitido? (enunciado so
+   fala em cancelar na Central)
+6. avl_remover: quem da free na Instalacao (a AVL ou o chamador)?
