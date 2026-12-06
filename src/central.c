@@ -65,11 +65,11 @@ int central_abrir_chamado(Central *c, NoAVL *raiz, int uc, int tipo, int *ordem)
     return ABERTURA_OK;
 }
 
-// 4) Cancela um chamado que ainda esta na Central
-NoChamado *central_cancelar_chamado(Central *c, NoAVL *raiz, int uc) {
+// 4) Cancela um chamado que ainda esta na Central e o manda para o Historico
+int central_cancelar_chamado(Central *c, NoAVL *raiz, Historico *h, int uc) {
     NoChamado *no = heap_remover_por_uc(&c->fila, uc);
     if (no == NULL) {
-        return NULL;                            // nao ha chamado aberto dessa UC
+        return 0;                               // nao ha chamado aberto dessa UC
     }
 
     no->dado->status = CHAMADO_CANCELADO;
@@ -78,7 +78,9 @@ NoChamado *central_cancelar_chamado(Central *c, NoAVL *raiz, int uc) {
     if (no_inst != NULL) {
         no_inst->dado->status = STATUS_COM_ENERGIA;
     }
-    return no;                                  // quem chamou manda ao Historico
+
+    hist_inserir(h, no);                        // o MESMO no vai para o Historico
+    return 1;
 }
 
 NoChamado *central_proximo(Central *c) {

@@ -3,7 +3,7 @@ CFLAGS  = -Wall -Wextra -g
 SRC_DIR = src
 OBJ_DIR = obj
 
-OBJS = $(OBJ_DIR)/avl_instalacoes.o $(OBJ_DIR)/central.o $(OBJ_DIR)/heap.o $(OBJ_DIR)/equipes.o $(OBJ_DIR)/historico.o
+OBJS = $(OBJ_DIR)/avl_instalacoes.o $(OBJ_DIR)/central.o $(OBJ_DIR)/despacho.o $(OBJ_DIR)/heap.o $(OBJ_DIR)/equipes.o $(OBJ_DIR)/historico.o
 HEADERS = $(wildcard $(SRC_DIR)/*.h)
 
 all: central gerador
