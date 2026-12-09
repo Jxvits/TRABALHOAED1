@@ -20,7 +20,7 @@ Instalacao *criar_instalacao(int uc, const char *titular, int tipo) {
 }
 
 // 2) Aloca o no da arvore que guarda apenas o PONTEIRO para a Instalacao
-static NoAVL *criar_no_avl(Instalacao *inst) {
+static NoAVL *criar_no_avl(Instalacao *inst) {  //#
     NoAVL *novo = malloc(sizeof(NoAVL));
     if (novo == NULL) {
         return NULL;
@@ -44,9 +44,12 @@ static int altura_no(NoAVL *no) {
 
 // 4) Retorna o maior entre dois numeros (ajuda a atualizar a altura)
 static int maior(int a, int b) {
-    return (a > b) ? a : b;
+    if (a > b) {
+        return a;
+    } else {
+        return b;
+    }
 }
-
 // 5) Recalcula a altura do no olhando apenas os dois filhos diretos: 1 + maior(esq, dir)
 static void atualizar_altura(NoAVL *no) {
     if (no != NULL) {
@@ -118,9 +121,10 @@ static NoAVL *balancear(NoAVL *no) {
 // PARTE 4.3 - INSERIR, BUSCAR, ATUALIZAR
 // ---------------------------------------------------------------
 
-// 10) Insere pela UC (chave). Devolve a nova raiz.
+// 10) Insere pela UC e devolve a nova raiz.
+
 //  *inseriu = 1 se inseriu; 0 se a UC ja existe (ou faltou memoria).
-//  Se NAO inseriu, a Instalacao continua pertencendo a quem chamou.
+//  Se NAO inseriu, a Instalacao continua pertencendo a QUEM chamou.
 NoAVL *avl_inserir(NoAVL *raiz, Instalacao *inst, int *inseriu) {
     if (raiz == NULL) {                       // achou o lugar: cria o no
         NoAVL *novo = criar_no_avl(inst);
@@ -146,11 +150,14 @@ NoAVL *avl_buscar(NoAVL *raiz, int uc) {
         if (uc == raiz->dado->uc) {
             return raiz;
         }
-        raiz = (uc < raiz->dado->uc) ? raiz->sae : raiz->sad;
+        if (uc < raiz->dado->uc) {
+            raiz = raiz->sae;
+        } else {
+            raiz = raiz->sad;
+        }
     }
     return NULL;
 }
-
 // 12) Atualiza titular e tipo. A UC (chave) e o status NAO mudam aqui.
 //     Devolve 1 se atualizou, 0 se a UC nao existe.
 int avl_atualizar(NoAVL *raiz, int uc, const char *novo_titular, int novo_tipo) {
@@ -175,7 +182,7 @@ static NoAVL *destacar_minimo(NoAVL *no, NoAVL **minimo) {
         *minimo = no;
         return no->sad;
     }
-    no->sae = destacar_minimo(no->sae, minimo);
+    no->sae = destacar_minimo(no->sae, minimo); //#
     return balancear(no);
 }
 
@@ -263,10 +270,16 @@ int avl_contar_sem_energia(NoAVL *raiz) {
     if (raiz == NULL) {
         return 0;
     }
-    int propria = (raiz->dado->status == STATUS_SEM_ENERGIA) ? 1 : 0;
+
+    int propria = 0;
+    if (raiz->dado->status == STATUS_SEM_ENERGIA) {
+        propria = 1;
+    } else {
+        propria = 0;
+    }
+
     return propria + avl_contar_sem_energia(raiz->sae) + avl_contar_sem_energia(raiz->sad);
 }
-
 // 18) Lista as instalacoes de um tipo
 void avl_listar_por_tipo(NoAVL *raiz, int tipo) {
     if (raiz == NULL) {
@@ -286,6 +299,6 @@ void avl_liberar(NoAVL *raiz) {
     }
     avl_liberar(raiz->sae);
     avl_liberar(raiz->sad);
-    free(raiz->dado);
+    free(raiz->dado);   //#
     free(raiz);
 }

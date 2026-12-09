@@ -22,7 +22,7 @@ static int calcular_urgencia(int tipo_chamado, const Instalacao *inst) {
 
 // 3) Abre um chamado. Cada entidade sofre malloc UMA vez: Chamado e NoChamado.
 int central_abrir_chamado(Central *c, NoAVL *raiz, int uc, int tipo, int *ordem) {
-    NoAVL *no_inst = avl_buscar(raiz, uc);
+    NoAVL *no_inst = avl_buscar(raiz, uc); 
     if (no_inst == NULL) {
         return ABERTURA_UC_INEXISTENTE;
     }
@@ -60,7 +60,7 @@ int central_abrir_chamado(Central *c, NoAVL *raiz, int uc, int tipo, int *ordem)
     c->ultima_ordem++;                          // so gasta a senha se deu certo
     inst->status = STATUS_SEM_ENERGIA;
     if (ordem != NULL) {
-        *ordem = chamado->ordem_chegada;
+    *ordem = chamado->ordem_chegada;
     }
     return ABERTURA_OK;
 }

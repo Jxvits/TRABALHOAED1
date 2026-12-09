@@ -35,7 +35,7 @@ static int garantir_capacidade(Heap *h) {
         return 1;
     }
     int nova_cap = (h->cap == 0) ? CAPACIDADE_INICIAL : h->cap * 2;
-    NoChamado **novo = realloc(h->v, nova_cap * sizeof(NoChamado *));
+    NoChamado **novo = realloc(h->v, nova_cap * sizeof(NoChamado *)); //#
     if (novo == NULL) {
         return 0;
     }
@@ -138,7 +138,7 @@ NoChamado *heap_buscar_por_uc(Heap *h, int uc) {
 
 // 12) Remove do MEIO do heap o chamado daquela UC (cancelamento).
 //     Devolve o no (nao libera) ou NULL se nao existe. O(n) para achar + O(log n) para consertar
-NoChamado *heap_remover_por_uc(Heap *h, int uc) {
+NoChamado *heap_remover_por_uc(Heap *h, int uc) { //#
     int i = indice_da_uc(h, uc);
     if (i == -1) {
         return NULL;
@@ -147,7 +147,7 @@ NoChamado *heap_remover_por_uc(Heap *h, int uc) {
     NoChamado *removido = h->v[i];
     h->tam--;
     if (i < h->tam) {
-        h->v[i] = h->v[h->tam];   // o ultimo ocupa o buraco...
+        h->v[i] = h->v[h->tam];   // o ultimo ocupa o buraco
         subir(h, i);              // ...pode precisar subir...
         descer(h, i);             // ...ou descer (so um dos dois faz algo)
     }
@@ -157,13 +157,24 @@ NoChamado *heap_remover_por_uc(Heap *h, int uc) {
 }
 
 static const char *nome_tipo_chamado(int tipo) {
+    const char *nome = "Desconhecido";
+
     switch (tipo) {
-        case CHAMADO_FIO_CAIDO:        return "Fio caido";
-        case CHAMADO_POSTE_DANIFICADO: return "Poste danificado";
-        case CHAMADO_TRANSFORMADOR:    return "Transformador com defeito";
-        case CHAMADO_FALTA_ENERGIA:    return "Falta de energia";
-        default:                       return "Desconhecido";
+        case CHAMADO_FIO_CAIDO:
+            nome = "Fio caido";
+            break;
+        case CHAMADO_POSTE_DANIFICADO:
+            nome = "Poste danificado";
+            break;
+        case CHAMADO_TRANSFORMADOR:
+            nome = "Transformador com defeito";
+            break;
+        case CHAMADO_FALTA_ENERGIA:
+            nome = "Falta de energia";
+            break;
     }
+
+    return nome;
 }
 
 // 13) Lista os pendentes do mais urgente para o menos urgente, SEM alterar o heap.
@@ -186,9 +197,7 @@ void heap_listar(Heap *h) {
 
     while (tmp.tam > 0) {
         NoChamado *no = heap_remover_topo(&tmp);
-        printf("Chegada #%d | Urgencia %d | UC %d | %s\n",
-               no->dado->ordem_chegada, no->dado->urgencia,
-               no->dado->uc_instalacao, nome_tipo_chamado(no->dado->tipo));
+        printf("Chegada #%d | Urgencia %d | UC %d | %s\n",no->dado->ordem_chegada,no->dado->urgencia,no->dado->uc_instalacao, nome_tipo_chamado(no->dado->tipo));
     }
     free(tmp.v);
 }
