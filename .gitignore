@@ -3,3 +3,6 @@ central
 gerador
 *.o
 *.exe
+instalacoes.txt
+equipes.txt
+chamados.txt
